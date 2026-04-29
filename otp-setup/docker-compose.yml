@@ -1,0 +1,41 @@
+# OpenTripPlanner 2 backend for Seattle.
+#
+# First run (or after changing OSM/GTFS/DEM inputs): build the graph.
+#   ./fetch-data.sh                                            # populates ./data/
+#   docker compose run --rm otp --build --save                 # builds graph.obj (slow w/ elevation)
+#   docker compose up -d                                       # serves the graph on :8080
+#
+# Day-to-day: just `docker compose up -d` — it loads the existing graph.obj.
+# Delete ./data/graph.obj (and optionally ./data/cached_elevations.obj) to force a fresh build.
+
+services:
+  otp:
+    image: docker.io/opentripplanner/opentripplanner:latest
+    container_name: otp-seattle
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    volumes:
+      # Inputs + configs + graph.obj. OTP reads inputs here and writes
+      # graph.obj back into the same directory when --save is on.
+      - ./data:/var/opentripplanner
+      # Persist the elevation cache so DEM resampling only happens once.
+      # Without this mount, OTP writes cached_elevations.obj into the
+      # container's ephemeral filesystem and it evaporates on exit.
+      - ./cache:/var/otp/cache
+    # The image's /docker-entrypoint.sh already passes /var/opentripplanner/
+    # as the base directory. We only append flags here — don't duplicate the path.
+    # NOTE: --load (not --build) so restarts reuse the saved graph.obj.
+    # To rebuild after data changes, run:
+    #   docker compose run --rm otp --build --save
+    command:
+      - "--load"
+      - "--serve"
+    environment:
+      - JAVA_TOOL_OPTIONS=-Xmx4g
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O-", "http://localhost:8080/otp/actuators/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 10
+      start_period: 5m

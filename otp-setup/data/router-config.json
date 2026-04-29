@@ -1,0 +1,38 @@
+{
+  "routingDefaults": {
+    "numItineraries": 5,
+    "walkSpeed": 1.3,
+    "bikeSpeed": 4.3,
+    "bikeSafetyFactor": 1.4,
+    "transferSlack": "PT2M",
+    "boardSlack": "PT2M",
+    "alightSlack": "PT30S"
+  },
+  "updaters": [
+    {
+      "type": "stop-time-updater",
+      "frequency": "30s",
+      "url": "https://s3.amazonaws.com/kcm-alerts-realtime-prod/tripupdates.pb",
+      "feedId": "puget"
+    },
+    {
+      "type": "vehicle-positions",
+      "frequency": "30s",
+      "url": "https://s3.amazonaws.com/kcm-alerts-realtime-prod/vehiclepositions.pb",
+      "feedId": "puget"
+    },
+    {
+      "type": "real-time-alerts",
+      "frequency": "60s",
+      "url": "https://s3.amazonaws.com/kcm-alerts-realtime-prod/alerts.pb",
+      "feedId": "puget"
+    },
+    {
+      "type": "vehicle-rental",
+      "sourceType": "gbfs",
+      "url": "https://data.lime.bike/api/partners/v2/gbfs/seattle/gbfs.json",
+      "network": "lime-seattle",
+      "frequencySec": 60
+    }
+  ]
+}
